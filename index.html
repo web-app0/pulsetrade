@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D1021" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PulseTrade" />
+  <meta name="description" content="PulseTrade - Track Your Trades. Understand Your Growth." />
+
+  <title>PulseTrade — Jurnal Trading</title>
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Ambient Animated Aurora Backdrop -->
+  <div class="aurora-backdrop" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+    <div class="aurora-wave"></div>
+  </div>
+
+  <!-- Main Responsive App Shell -->
+  <div class="app-wrapper">
+    <main id="appShell" class="app-shell">
+
+      <!-- ===============================================================
+           SCREEN 0A: SUPABASE CONNECTION SETUP (Hanya jika belum dikonfigurasi)
+      ================================================================ -->
+      <section id="viewSetup" class="screen hidden" aria-label="Konfigurasi Supabase">
+        <div class="auth-container">
+          <div class="auth-logo-wrap">
+            <img src="./icons/icon-192.png" alt="Logo PulseTrade" class="brand-logo-img" />
+          </div>
+          <h1 class="auth-title">Hubungkan Supabase</h1>
+          <p class="auth-subtitle">Masukkan URL &amp; Anon Key proyek Supabase Anda agar catatan trading tersimpan aman di cloud.</p>
+
+          <form id="setupForm" class="glass-card auth-card" onsubmit="event.preventDefault();">
+            <div class="form-group">
+              <label for="setupUrl" class="form-label">Supabase Project URL</label>
+              <input id="setupUrl" type="url" class="text-input" placeholder="https://xxxxx.supabase.co" required autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="setupKey" class="form-label">Supabase Anon Public Key</label>
+              <input id="setupKey" type="text" class="text-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." required autocomplete="off" />
+            </div>
+
+            <div class="setup-checklist">
+              <p class="setup-note-title">Langkah cepat di Dashboard Supabase:</p>
+              <ol class="setup-steps">
+                <li>Jalankan file <code>supabase-setup.sql</code> di menu <strong>SQL Editor</strong>.</li>
+                <li>Buka <strong>Authentication &rarr; Sign In / Providers</strong> lalu nyalakan (ON) <strong>Allow anonymous sign-ins</strong>.</li>
+              </ol>
+            </div>
+
+            <button id="btnSaveSetup" type="submit" class="btn-primary-glow full-width">
+              <span>Simpan &amp; Lanjutkan</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCREEN 0B: AUTO-CONNECTING / RETRY (Hanya muncul jika gagal konek)
+      ================================================================ -->
+      <section id="viewConnect" class="screen hidden" aria-label="Menghubungkan Jurnal">
+        <div class="auth-container">
+          <div class="auth-logo-wrap pulse-float">
+            <img src="./icons/icon-192.png" alt="Logo PulseTrade" class="brand-logo-img" />
+          </div>
+          <h1 class="auth-title">PulseTrade</h1>
+          <p id="connectStatusText" class="auth-subtitle">Menyiapkan ruang jurnal trading Anda...</p>
+
+          <div id="connectRetryBox" class="glass-card auth-card hidden">
+            <div class="setup-checklist">
+              <p class="setup-note-title">Koneksi Belum Aktif</p>
+              <p id="connectErrorDetail" style="margin:0;line-height:1.45;">Pastikan opsi <strong>Allow anonymous sign-ins</strong> sudah dinyalakan (ON) di Supabase Dashboard &rarr; Authentication &rarr; Sign In / Providers.</p>
+            </div>
+            <button id="btnRetryConnect" type="button" class="btn-primary-glow full-width">
+              <span>Coba Masuk Lagi</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
+            <button id="btnResetSupabase" type="button" class="btn-text-subtle">
+              Ganti URL / Key Supabase
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCREEN 1: DASHBOARD / CALENDAR
+      ================================================================ -->
+      <section id="viewCalendar" class="screen hidden has-bottom-nav" aria-label="Dashboard Kalender">
+        <!-- Header Brand -->
+        <header class="top-header">
+          <div class="brand-cluster">
+            <div class="brand-badge">
+              <img src="./icons/icon-192.png" alt="PulseTrade" class="brand-mini-img" />
+            </div>
+            <div class="brand-text">
+              <div class="brand-name-row">
+                <h1 class="brand-name">PulseTrade</h1>
+                <button id="btnInstallHeader" type="button" class="install-chip hidden" title="Install Aplikasi">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  <span>Install</span>
+                </button>
+              </div>
+              <p class="brand-tagline">Track Your Trades. Understand Your Growth.</p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button id="btnRefreshData" type="button" class="icon-btn-glass" title="Sinkronkan Data Terbaru" aria-label="Sinkronkan Data">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
+            <button id="btnOpenSettings" type="button" class="avatar-btn" title="Pengaturan Akun" aria-label="Buka Pengaturan">
+              <span id="avatarInitial">P</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Hero Net Profit Card -->
+        <div id="calendarHeroCard" class="glass-card hero-profit-card is-positive">
+          <div class="hero-card-content">
+            <div class="hero-left">
+              <span id="heroPeriodLabel" class="hero-label">Net Profit This Month</span>
+              <div class="hero-amount-row">
+                <span id="heroNetProfit" class="hero-amount tabular-nums">+$0.00</span>
+                <span id="heroGrowthBadge" class="growth-pill positive">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                  <span>0%</span>
+                </span>
+              </div>
+            </div>
+            <div id="heroSparkline" class="hero-sparkline" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Period Filter Tabs -->
+        <div class="period-tabs glass-pill-bar" id="calendarPeriodTabs" role="tablist">
+          <div class="pill-slider" id="calendarTabSlider"></div>
+          <button type="button" class="pill-tab active" data-period="monthly">Monthly</button>
+          <button type="button" class="pill-tab" data-period="weekly">Weekly</button>
+          <button type="button" class="pill-tab" data-period="daily">Daily</button>
+          <button type="button" class="pill-tab" data-period="all">All</button>
+        </div>
+
+        <!-- Interactive Calendar Card -->
+        <div class="glass-card calendar-card">
+          <div class="calendar-nav">
+            <button id="btnPrevMonth" type="button" class="cal-arrow-btn" aria-label="Bulan Sebelumnya">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <h2 id="calendarMonthTitle" class="calendar-month-title">December 2026</h2>
+            <button id="btnNextMonth" type="button" class="cal-arrow-btn" aria-label="Bulan Berikutnya">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+
+          <div id="calendarGrid" class="calendar-grid"></div>
+        </div>
+
+        <!-- Compact 3-Column Summary Grid -->
+        <div class="summary-grid-3">
+          <div class="glass-card metric-mini-card is-profit">
+            <div class="metric-mini-head">
+              <span class="metric-mini-icon profit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </span>
+              <span class="metric-mini-title">Total Profit</span>
+            </div>
+            <div id="calTotalProfit" class="metric-mini-value profit tabular-nums">+$0.00</div>
+          </div>
+
+          <div class="glass-card metric-mini-card is-loss">
+            <div class="metric-mini-head">
+              <span class="metric-mini-icon loss">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17"/><path d="M17 7v10H7"/></svg>
+              </span>
+              <span class="metric-mini-title">Total Loss</span>
+            </div>
+            <div id="calTotalLoss" class="metric-mini-value loss tabular-nums">-$0.00</div>
+          </div>
+
+          <div class="glass-card metric-mini-card is-winrate">
+            <div class="metric-mini-head">
+              <span class="metric-mini-icon winrate">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              </span>
+              <span class="metric-mini-title">Win Rate</span>
+            </div>
+            <div id="calWinRate" class="metric-mini-value tabular-nums">0%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCREEN 2: DETAIL HARIAN (DAILY DETAIL)
+      ================================================================ -->
+      <section id="viewDaily" class="screen hidden" aria-label="Detail Harian">
+        <header class="sub-header">
+          <button id="btnDailyBack" type="button" class="icon-btn-glass" aria-label="Kembali">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h1 id="dailyTitleDate" class="sub-header-title">15 Desember 2026</h1>
+          <button id="btnDailyJumpDate" type="button" class="icon-btn-glass" title="Pilih Tanggal Lain" aria-label="Pilih Tanggal">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          </button>
+          <input id="dailyJumpInput" type="date" class="sr-only-input" aria-hidden="true" />
+        </header>
+
+        <!-- Daily Hero Summary -->
+        <div id="dailyHeroCard" class="glass-card hero-profit-card is-positive">
+          <div class="hero-card-content">
+            <div class="hero-left">
+              <span class="hero-label">Total Hari Ini</span>
+              <div class="hero-amount-row">
+                <span id="dailyNetAmount" class="hero-amount tabular-nums">+$0.00</span>
+                <span id="dailyStatusBadge" class="growth-pill positive">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Profit</span>
+                </span>
+              </div>
+            </div>
+            <div id="dailySparkline" class="hero-sparkline" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="section-heading-row">
+          <h2 class="section-heading">Riwayat Trading</h2>
+          <span id="dailyTradeCount" class="count-badge">0 Transaksi</span>
+        </div>
+
+        <!-- History List -->
+        <div id="dailyTradeList" class="trade-history-list"></div>
+
+        <!-- Pagination Load More -->
+        <button id="btnLoadMoreDaily" type="button" class="btn-outline-glass hidden">
+          Muat Transaksi Lainnya
+        </button>
+
+        <!-- Sticky Bottom CTA -->
+        <div class="sticky-cta-wrap">
+          <button id="btnDailyAddTrade" type="button" class="btn-primary-glow full-width">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>Tambah Hasil</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCREEN 3: TAMBAH / EDIT HASIL TRADING
+      ================================================================ -->
+      <section id="viewAddTrade" class="screen hidden" aria-label="Tambah Hasil Trading">
+        <header class="sub-header">
+          <button id="btnAddBack" type="button" class="icon-btn-glass" aria-label="Kembali">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h1 id="addTradeHeading" class="sub-header-title">Tambah Hasil Trading</h1>
+          <div class="header-spacer"></div>
+        </header>
+
+        <form id="tradeForm" class="add-trade-form" onsubmit="event.preventDefault();">
+          <!-- 3D Pulse Hero Icon -->
+          <div class="pulse-hero-visual" aria-hidden="true">
+            <svg class="pulse-bg-wave" viewBox="0 0 320 90" fill="none">
+              <path d="M0 55 C55 55, 70 25, 110 45 C140 60, 155 15, 175 45 C195 75, 225 30, 260 40 C285 48, 300 28, 320 32" stroke="url(#waveGrad)" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+              <defs>
+                <linearGradient id="waveGrad" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366F1" stop-opacity="0"/>
+                  <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.9"/>
+                  <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="glass-pulse-cube">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#E0E7FF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="ecg-line-anim">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </div>
+          </div>
+
+          <p class="prompt-question">Berapa hasil trading kamu?</p>
+
+          <!-- Big Centered Amount Input -->
+          <div class="glass-card amount-input-card">
+            <span id="tradeCurrencySymbol" class="currency-prefix">$</span>
+            <input id="tradeAmountInput" type="number" step="0.01" min="0.01" inputmode="decimal" class="amount-big-input tabular-nums" placeholder="100.00" required />
+          </div>
+
+          <!-- Profit / Loss Selector -->
+          <div class="type-selector-grid" role="radiogroup" aria-label="Jenis Hasil Trading">
+            <button type="button" id="btnTypeProfit" class="type-choice-btn profit active" data-trade-type="profit">
+              <span class="type-choice-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </span>
+              <span>Profit</span>
+            </button>
+            <button type="button" id="btnTypeLoss" class="type-choice-btn loss" data-trade-type="loss">
+              <span class="type-choice-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17"/><path d="M17 7v10H7"/></svg>
+              </span>
+              <span>Loss</span>
+            </button>
+          </div>
+
+          <!-- Date Picker Row -->
+          <label for="tradeDateInput" class="glass-card date-picker-row">
+            <div class="date-row-left">
+              <span class="date-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              </span>
+              <span class="date-label-text">Tanggal</span>
+            </div>
+            <div class="date-row-right">
+              <span id="tradeDateDisplay" class="date-display-text">15 Desember 2026</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+            <input id="tradeDateInput" type="date" class="sr-only-date-overlay" required />
+          </label>
+
+          <div class="sticky-cta-wrap">
+            <button id="btnSaveTrade" type="submit" class="btn-primary-glow full-width">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span id="btnSaveTradeLabel">Simpan Hasil</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===============================================================
+           SCREEN 4: ANALYTICS
+      ================================================================ -->
+      <section id="viewAnalytics" class="screen hidden has-bottom-nav" aria-label="Analytics">
+        <header class="sub-header">
+          <button id="btnAnalyticsBack" type="button" class="icon-btn-glass" aria-label="Kembali">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h1 class="sub-header-title">Analytics</h1>
+          <button id="btnAnalyticsToCal" type="button" class="icon-btn-glass" title="Ke Kalender" aria-label="Ke Kalender">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          </button>
+        </header>
+
+        <!-- Period Tabs (Indonesian Labels per Mockup) -->
+        <div class="period-tabs glass-pill-bar" id="analyticsPeriodTabs" role="tablist">
+          <div class="pill-slider" id="analyticsTabSlider"></div>
+          <button type="button" class="pill-tab" data-aperiod="daily">Harian</button>
+          <button type="button" class="pill-tab" data-aperiod="weekly">Mingguan</button>
+          <button type="button" class="pill-tab active" data-aperiod="monthly">Bulanan</button>
+          <button type="button" class="pill-tab" data-aperiod="all">Semua</button>
+        </div>
+
+        <!-- 2x2 Metrics Grid -->
+        <div class="analytics-grid-2x2">
+          <div class="glass-card stat-tile is-profit">
+            <div class="stat-tile-icon profit">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+            </div>
+            <div class="stat-tile-body">
+              <span class="stat-tile-label">Total Profit</span>
+              <span id="anaTotalProfit" class="stat-tile-value profit tabular-nums">+$0.00</span>
+            </div>
+          </div>
+
+          <div class="glass-card stat-tile is-loss">
+            <div class="stat-tile-icon loss">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17"/><path d="M17 7v10H7"/></svg>
+            </div>
+            <div class="stat-tile-body">
+              <span class="stat-tile-label">Total Loss</span>
+              <span id="anaTotalLoss" class="stat-tile-value loss tabular-nums">-$0.00</span>
+            </div>
+          </div>
+
+          <div class="glass-card stat-tile is-net">
+            <div class="stat-tile-icon net">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </div>
+            <div class="stat-tile-body">
+              <span class="stat-tile-label">Net Profit</span>
+              <span id="anaNetProfit" class="stat-tile-value profit tabular-nums">+$0.00</span>
+            </div>
+          </div>
+
+          <div class="glass-card stat-tile is-winrate">
+            <div id="anaWinDonut" class="stat-donut-wrap"></div>
+            <div class="stat-tile-body">
+              <span class="stat-tile-label">Win Rate</span>
+              <span id="anaWinRate" class="stat-tile-value tabular-nums">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Perkembangan Profit Interactive Chart -->
+        <div class="glass-card chart-card">
+          <div class="chart-card-header">
+            <h2 class="chart-title">Perkembangan Profit</h2>
+            <span id="anaGrowthBadge" class="growth-pill positive">0%</span>
+          </div>
+          <div id="profitCurveChart" class="profit-chart-container"></div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCREEN 5: PENGATURAN (SETTINGS)
+      ================================================================ -->
+      <section id="viewSettings" class="screen hidden" aria-label="Pengaturan">
+        <header class="sub-header">
+          <button id="btnSettingsBack" type="button" class="icon-btn-glass" aria-label="Kembali">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h1 class="sub-header-title">Pengaturan</h1>
+          <div class="icon-btn-static" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+        </header>
+
+        <!-- Currency Selector Card -->
+        <div class="glass-card settings-block">
+          <h2 class="settings-block-title">Mata Uang</h2>
+          <p class="settings-block-desc">Pilih mata uang yang ingin digunakan</p>
+          <div class="currency-grid">
+            <button type="button" class="currency-choice-card" data-currency="IDR">
+              <div class="currency-choice-top">
+                <span class="currency-code">IDR</span>
+                <span class="currency-check-dot">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </div>
+              <span class="currency-name">(Rupiah)</span>
+            </button>
+
+            <button type="button" class="currency-choice-card active" data-currency="USD">
+              <div class="currency-choice-top">
+                <span class="currency-code">USD</span>
+                <span class="currency-check-dot">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </div>
+              <span class="currency-name">(Dollar)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Menu Items -->
+        <div class="settings-menu-stack">
+          <button id="btnOpenBackup" type="button" class="glass-card settings-row-btn">
+            <div class="settings-row-left">
+              <span class="settings-row-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+              <div>
+                <div class="settings-row-title">Backup Data</div>
+                <div class="settings-row-sub">Simpan &amp; pulihkan data trading kamu</div>
+              </div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button id="btnOpenAbout" type="button" class="glass-card settings-row-btn">
+            <div class="settings-row-left">
+              <span class="settings-row-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              </span>
+              <div>
+                <div class="settings-row-title">Tentang Aplikasi</div>
+                <div class="settings-row-sub">Versi 1.0.0 &bull; Akun: <span id="settingsUsername">-</span></div>
+              </div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <div class="glass-card settings-row-btn no-pointer">
+            <div class="settings-row-left">
+              <span class="settings-row-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              </span>
+              <div>
+                <div class="settings-row-title">Mode Tampilan</div>
+                <div class="settings-row-sub" id="themeModeText">Dark Mode</div>
+              </div>
+            </div>
+            <label class="theme-switch" aria-label="Toggle Light atau Dark Mode">
+              <input id="themeToggleInput" type="checkbox" checked />
+              <span class="theme-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Reset Session / Ganti Supabase Button -->
+        <button id="btnResetSession" type="button" class="btn-danger-outline full-width">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span>Ganti Koneksi / Reset Sesi</span>
+        </button>
+      </section>
+
+      <!-- ===============================================================
+           SCREEN 6: BERHASIL DISIMPAN! (SUCCESS CELEBRATION)
+      ================================================================ -->
+      <section id="viewSuccess" class="screen hidden" aria-label="Berhasil Disimpan">
+        <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+        <div class="success-center-wrap">
+          <div class="success-cube-badge">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" class="check-draw-svg">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <h1 class="success-title">Berhasil Disimpan!</h1>
+          <p id="successSubtext" class="success-subtext">Hasil trading kamu telah berhasil dicatat.</p>
+        </div>
+        <div class="sticky-cta-wrap">
+          <button id="btnSuccessHome" type="button" class="btn-primary-glow full-width">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Kembali ke Dashboard</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           FLOATING BOTTOM NAVIGATION BAR
+      ================================================================ -->
+      <nav id="bottomNav" class="bottom-nav hidden" aria-label="Navigasi Utama">
+        <button type="button" class="nav-item active" data-nav="calendar">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          <span>Calendar</span>
+        </button>
+
+        <button type="button" class="nav-item" data-nav="analytics">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
+          <span>Analytics</span>
+        </button>
+
+        <button type="button" class="nav-add-wrap" id="btnNavAdd" aria-label="Tambah Hasil Trading">
+          <span class="nav-add-circle">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          </span>
+          <span class="nav-add-label">Add</span>
+        </button>
+      </nav>
+
+    </main>
+  </div>
+
+  <!-- ===============================================================
+       CUSTOM MODAL OVERLAY (Backup / About / Confirm Delete / Action Menu)
+  ================================================================ -->
+  <div id="customModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="customModalBox" class="glass-card modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle" class="modal-title">Judul Modal</h3>
+        <button id="btnCloseModal" type="button" class="icon-btn-glass small" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- App Scripts -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
