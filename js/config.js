@@ -5,8 +5,8 @@
 const STORAGE_URL_KEY = 'https://eqkhwdzenjgddavntenz.supabase.co';
 const STORAGE_ANON_KEY = 'pulsetrade_supabase_asb_publishable_n6OIdG5ll6vlfT8s2cNQFQ_wX2U7aBenon_key';
 
-export const DEFAULT_SUPABASE_URL = '';
-export const DEFAULT_SUPABASE_ANON_KEY = '';
+export const DEFAULT_SUPABASE_URL = 'https://eqkhwdzenjgddavntenz.supabase.co'
+export const DEFAULT_SUPABASE_ANON_KEY = 'pulsetrade_supabase_asb_publishable_n6OIdG5ll6vlfT8s2cNQFQ_wX2U7aBenon_key';
 
 export function getSupabaseConfig() {
   const savedUrl = localStorage.getItem(STORAGE_URL_KEY) || '';
