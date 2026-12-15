@@ -2,8 +2,8 @@
 // Anda bisa mengisi langsung di sini sebelum deploy, ATAU mengisi lewat UI aplikasi
 // (akan tersimpan otomatis di browser pengguna).
 
-const STORAGE_URL_KEY = 'https://eqkhwdzenjgddavntenz.supabase.co';
-const STORAGE_ANON_KEY = 'pulsetrade_supabase_asb_publishable_n6OIdG5ll6vlfT8s2cNQFQ_wX2U7aBenon_key';
+const STORAGE_URL_KEY = 'pulsetrade_supabase_url';
+const STORAGE_ANON_KEY = 'pulsetrade_supabase_anon_key';
 
 export const DEFAULT_SUPABASE_URL = 'https://eqkhwdzenjgddavntenz.supabase.co'
 export const DEFAULT_SUPABASE_ANON_KEY = 'pulsetrade_supabase_asb_publishable_n6OIdG5ll6vlfT8s2cNQFQ_wX2U7aBenon_key';
